@@ -183,6 +183,11 @@ tr:last-child td { border-bottom:0; }
 .login-box .button.primary { width:100%; margin-top:18px; min-height:36px; }
 .login-helper { display:flex; justify-content:space-between; margin-top:12px; color:#aaa4a2; font-size:9px; }
 .login-foot { text-align:center; margin-top:20px; color:#918b89; font-size:9px; }
+.auth-message { margin:12px 0 0; color:#ff9d85; font-size:11px; line-height:1.5; }
+.auth-message[hidden] { display:none; }
+.auth-toggle { padding:0; border:0; color:var(--accent); background:transparent; font:inherit; cursor:pointer; }
+.auth-local-note { display:inline-block; margin-top:10px; font-size:8px; }
+.button:disabled { opacity:.48; cursor:not-allowed; }
 .gallery-hero { padding:22px; border:1px solid #49362f; border-radius:8px; background:linear-gradient(110deg,#221a18,#151416 56%,#1b1716); margin-bottom:17px; }
 .gallery-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .gallery-item { display:block; padding:10px; border:1px solid var(--line); border-radius:7px; background:#171618; transition:.18s; }

@@ -15,6 +15,84 @@ const screens = [
   ["project-details", "Project Details", "Project information, files and activity.", "project-details.html"],
   ["profile", "Profile", "Your PATNEX account and creative activity.", "profile.html"]
 ];
+const PATNEX_AUTH_KEY = "patnex.auth.user.v1";
+const PATNEX_USERS_KEY = "patnex.auth.users.v1";
+
+function authRead(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function currentUser() {
+  return authRead(PATNEX_AUTH_KEY, null);
+}
+
+function authRedirect() {
+  const params = new URLSearchParams(location.search);
+  const next = params.get("next");
+  return next && /^[a-z0-9-]+\.html$/i.test(next) ? next : "dashboard.html";
+}
+
+function authMessage(text, kind = "error") {
+  const message = document.querySelector("[data-auth-message]");
+  if (!message) return;
+  message.textContent = text;
+  message.dataset.kind = kind;
+  message.hidden = false;
+}
+
+function renderAuthMode(mode) {
+  const form = document.querySelector("[data-auth-form]");
+  const title = document.querySelector("[data-auth-title]");
+  const subtitle = document.querySelector("[data-auth-subtitle]");
+  const nameField = document.querySelector("[data-auth-name]");
+  const submit = document.querySelector("[data-auth-submit]");
+  const toggle = document.querySelector("[data-auth-toggle]");
+  if (!form || !title || !subtitle || !submit || !toggle) return;
+  const signup = mode === "signup";
+  form.dataset.mode = mode;
+  title.textContent = signup ? "Create your account" : "Welcome Back";
+  subtitle.textContent = signup ? "Set up your PATNEX studio access." : "Sign in to your account.";
+  if (nameField) nameField.hidden = !signup;
+  submit.textContent = signup ? "Create account →" : "Sign in →";
+  toggle.textContent = signup ? "Already have an account? Sign in" : "New to PATNEX? Create an account";
+  const password = form.querySelector('[name="password"]');
+  password.autocomplete = signup ? "new-password" : "current-password";
+  password.minLength = signup ? 8 : 1;
+  const message = document.querySelector("[data-auth-message]");
+  if (message) message.hidden = true;
+}
+
+function handleAuthSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const email = String(data.get("email") || "").trim().toLowerCase();
+  const password = String(data.get("password") || "");
+  const signup = form.dataset.mode === "signup";
+  const users = authRead(PATNEX_USERS_KEY, []);
+  if (signup) {
+    const name = String(data.get("name") || "").trim();
+    if (!name) return authMessage("Enter your name to create an account.");
+    if (password.length < 8) return authMessage("Use a password with at least 8 characters.");
+    if (users.some(user => user.email === email)) return authMessage("An account already exists for this email. Sign in instead.");
+    const user = { name, email };
+    users.push({ ...user, password });
+    localStorage.setItem(PATNEX_USERS_KEY, JSON.stringify(users));
+    localStorage.setItem(PATNEX_AUTH_KEY, JSON.stringify(user));
+    location.href = authRedirect();
+    return;
+  }
+  const user = users.find(item => item.email === email && item.password === password);
+  if (!user) return authMessage("Email or password is incorrect. Check your details or create an account.");
+  localStorage.setItem(PATNEX_AUTH_KEY, JSON.stringify({ name: user.name, email: user.email }));
+  location.href = authRedirect();
+}
+
+function signOut() {
+  localStorage.removeItem(PATNEX_AUTH_KEY);
+  location.href = "login.html";
+}
 const navIcons = {
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
   "my-projects": '<path d="M3 7h18v13H3z"/><path d="M3 7l2-4h6l2 4m-5 4v5m-2-2h4"/>',
@@ -115,13 +193,17 @@ const pages = {
 };
 
 function sidebar(current) {
-  return `<aside class="sidebar"><a class="brand" href="../index.html" aria-label="PATNEX screen gallery"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-word">Patnex</span><span class="brand-caption">PATTERN<br>DESIGN<br>MADE<br>POSSIBLE</span></a><div class="nav-label">Workspace</div><nav class="nav-list" aria-label="Main navigation">${navigationIds.map(id=>{const item=screens.find(s=>s[0]===id);return `<a class="nav-link ${current===id?"active":""}" aria-label="${item[1]}" title="${item[1]}" ${current===id?'aria-current="page"':""} href="${item[3]}"><span class="nav-icon">${navigationIcon(id)}</span><span>${item[1]}</span></a>`}).join("")}</nav><div class="sidebar-bottom"><div class="workspace-tag">PATNEX STUDIO · PROTOTYPE</div><a class="sidebar-user" href="profile.html" aria-label="Ruba Aljahed profile"><span class="avatar">R</span><span class="user-lines"><strong>Ruba Aljahed</strong><small>Pattern Designer</small></span></a></div></aside>`;
+  const user = currentUser();
+  const initial = (user?.name || "P").trim().charAt(0).toUpperCase();
+  return `<aside class="sidebar"><a class="brand" href="../index.html" aria-label="PATNEX screen gallery"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-word">Patnex</span><span class="brand-caption">PATTERN<br>DESIGN<br>MADE<br>POSSIBLE</span></a><div class="nav-label">Workspace</div><nav class="nav-list" aria-label="Main navigation">${navigationIds.map(id=>{const item=screens.find(s=>s[0]===id);return `<a class="nav-link ${current===id?"active":""}" aria-label="${item[1]}" title="${item[1]}" ${current===id?'aria-current="page"':""} href="${item[3]}"><span class="nav-icon">${navigationIcon(id)}</span><span>${item[1]}</span></a>`}).join("")}</nav><div class="sidebar-bottom"><div class="workspace-tag">PATNEX STUDIO · PROTOTYPE</div><a class="sidebar-user" href="profile.html" aria-label="${user.name} profile"><span class="avatar">${initial}</span><span class="user-lines"><strong>${user.name}</strong><small>${user.email}</small></span></a><button class="button sm" type="button" data-signout style="width:100%;margin-top:8px">Sign out ↗</button></div></aside>`;
 }
 function topbar(title) {
-  return `<header class="topbar"><div class="crumb">PATNEX <span style="color:var(--dim)">/</span> <b>${title}</b></div><label class="top-search"><input placeholder="Search projects, templates…"></label><button class="icon-button" title="Notifications">♧</button><a class="top-profile" href="profile.html"><span class="avatar">R</span><span>Ruba Aljahed</span><span>⌄</span></a></header>`;
+  const user = currentUser();
+  const initial = (user?.name || "P").trim().charAt(0).toUpperCase();
+  return `<header class="topbar"><div class="crumb">PATNEX <span style="color:var(--dim)">/</span> <b>${title}</b></div><label class="top-search"><input placeholder="Search projects, templates…"></label><button class="icon-button" title="Notifications">♧</button><a class="top-profile" href="profile.html"><span class="avatar">${initial}</span><span>${user?.name || "Designer"}</span><span>⌄</span></a><button class="button sm" type="button" data-signout>Sign out</button></header>`;
 }
 function renderLogin() {
-  return `<main class="login-page"><section class="login-visual"><a class="brand" href="../index.html"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-word">Patnex</span></a><div class="login-slogan">TURN YOUR IDEAS INTO <span>INNOVATIVE</span> PATTERNS</div><div class="login-note">DESIGN · DEVELOP · PERFECT</div></section><section style="display:grid;place-items:center"><form class="login-box" onsubmit="return false"><div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-word">Patnex</span></div><h1>Welcome Back</h1><p class="subtitle">Sign in to your account</p><div class="field"><label>Email</label><input class="input" type="email" placeholder="name@example.com"></div><div class="field"><label>Password</label><input class="input" type="password" placeholder="Enter your password"></div><div class="login-helper"><label><input type="checkbox" checked> Remember me</label><a href="#" style="color:var(--accent)">Forgot password?</a></div><button class="button primary">Sign in →</button><div class="login-foot">or continue with &nbsp; <button class="button sm">◎ Google</button> &nbsp; <button class="button sm">● Apple</button><div style="margin-top:20px">Don't have an account? <a href="#" style="color:var(--accent)">Sign up</a></div></div></form></section></main>`;
+  return `<main class="login-page"><section class="login-visual"><a class="brand" href="../index.html"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-word">Patnex</span></a><div class="login-slogan">TURN YOUR IDEAS INTO <span>INNOVATIVE</span> PATTERNS</div><div class="login-note">DESIGN · DEVELOP · PERFECT</div></section><section style="display:grid;place-items:center"><form class="login-box" data-auth-form data-mode="signin"><div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-word">Patnex</span></div><h1 data-auth-title>Welcome Back</h1><p class="subtitle" data-auth-subtitle>Sign in to your account</p><div class="field" data-auth-name hidden><label for="auth-name">Full name</label><input class="input" id="auth-name" name="name" autocomplete="name" placeholder="Your name"></div><div class="field"><label for="auth-email">Email</label><input class="input" id="auth-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required></div><div class="field"><label for="auth-password">Password</label><input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required minlength="1"></div><div class="login-helper"><label><input type="checkbox" name="remember" checked> Remember me</label></div><p class="auth-message" data-auth-message role="alert" aria-live="polite" hidden></p><button class="button primary" data-auth-submit type="submit">Sign in →</button><div class="login-foot"><button class="button sm" type="button" disabled title="Social sign-in is not connected">◎ Google</button> &nbsp; <button class="button sm" type="button" disabled title="Social sign-in is not connected">● Apple</button><div style="margin-top:20px"><button class="auth-toggle" data-auth-toggle type="button">New to PATNEX? Create an account</button></div><div class="auth-local-note">Demo accounts are stored in this browser only.</div></div></form></section></main>`;
 }
 function renderGallery() {
   const descriptions = ["Securely enter your design workspace.","A creative workspace at a glance.","Manage your pattern collection.","Start a garment design.","Draft and refine garment pieces.","Record fit measurements.","Grade patterns across sizes.","Review garment materials and details.","Explore a sample guided design flow.","Check pattern quality and readiness.","Prepare print and export layouts.","Find professional pattern foundations.","Set your workspace preferences.","Review project files and history.","See your design activity and profile."];
@@ -135,7 +217,15 @@ document.addEventListener("DOMContentLoaded", () => {
     app.innerHTML = renderGallery();
   } else if (current === "login") {
     app.innerHTML = renderLogin();
+    renderAuthMode("signin");
+    app.querySelector("[data-auth-form]").addEventListener("submit", handleAuthSubmit);
+    app.querySelector("[data-auth-toggle]").addEventListener("click", () => renderAuthMode(app.querySelector("[data-auth-form]").dataset.mode === "signup" ? "signin" : "signup"));
+    if (currentUser()) location.replace(authRedirect());
   } else {
+    if (!currentUser()) {
+      location.replace(`login.html?next=${encodeURIComponent(`${screens.find(item => item[0] === current)?.[3] || "dashboard.html"}${location.search}`)}`);
+      return;
+    }
     const screen = screens.find(item => item[0] === current);
     if (!screen || !pages[current]) {
       app.innerHTML = `<main class="main"><div class="notice">Unable to load this screen.</div></main>`;
@@ -144,6 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
     app.innerHTML = `<div class="app-shell">${sidebar(current)}<main class="main">${topbar(screen[1])}<div class="page">${pages[current]()}</div></main></div>`;
   }
   document.addEventListener("click", event => {
+    if (event.target.closest("[data-signout]")) signOut();
     const chip = event.target.closest(".chip");
     if (chip) {
       const group = chip.parentElement;

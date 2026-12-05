@@ -1009,9 +1009,9 @@
       const backgroundContext = studioBackground.getContext('2d');
       if (!backgroundContext) throw new Error('Canvas 2D is unavailable for the studio background.');
       const backgroundGradient = backgroundContext.createRadialGradient(512, 430, 80, 512, 480, 720);
-      backgroundGradient.addColorStop(0, '#242324');
-      backgroundGradient.addColorStop(.58, '#1b1b1d');
-      backgroundGradient.addColorStop(1, '#141416');
+      backgroundGradient.addColorStop(0, '#fffefa');
+      backgroundGradient.addColorStop(.58, '#f8f5f2');
+      backgroundGradient.addColorStop(1, '#e9e2dc');
       backgroundContext.fillStyle = backgroundGradient;
       backgroundContext.fillRect(0, 0, 1024, 1024);
       const studioBackgroundTexture = new THREE.CanvasTexture(studioBackground);

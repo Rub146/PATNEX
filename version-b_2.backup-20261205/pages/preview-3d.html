@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8F5F2">
+  <title>PATNEX B_2 — 3D Preview</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/css/studio.css?v=collage-redesign-5">
+  <script defer src="../assets/js/studio.js?v=collage-redesign-5"></script>
+  <script defer src="../assets/js/project-manager.js?v=garment-only"></script>
+  <script type="importmap">{"imports":{"three":"../assets/vendor/three.module.js","three/addons/":"../assets/vendor/addons/"}}</script>
+  <script>
+    (() => {
+      let failureReported = false;
+      const showFailure = (message, linkUrl) => {
+        if (failureReported) return;
+        failureReported = true;
+        const show = () => {
+          const loading = document.querySelector('[data-garment-3d-loading]');
+          const error = document.querySelector('[data-garment-3d-error]');
+          if (!loading || !error) return false;
+          loading.hidden = true;
+          error.hidden = false;
+          error.setAttribute('role', 'alert');
+          error.replaceChildren();
+          if (linkUrl) {
+            const content = document.createElement('div');
+            content.className = 'garment-3d-error-content';
+            const description = document.createElement('p');
+            description.textContent = message;
+            const link = document.createElement('a');
+            link.href = linkUrl;
+            link.className = 'btn primary';
+            link.textContent = 'Open the 3D Preview over HTTP';
+            const address = document.createElement('code');
+            address.textContent = linkUrl;
+            const note = document.createElement('p');
+            note.textContent = 'If the address does not open, start the local PATNEX HTTP preview server and try again.';
+            content.append(description, link, address, note);
+            error.append(content);
+          } else {
+            error.textContent = message;
+          }
+          return true;
+        };
+        if (show()) return;
+        const observer = new MutationObserver(() => {
+          if (show()) observer.disconnect();
+        });
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+      };
+
+      if (location.protocol === 'file:') {
+        showFailure(
+          'This page was opened as a local file. Edge blocks the 3D modules and garment model in file mode; open the supported HTTP preview instead.',
+          'http://127.0.0.1:8765/version-b_2/pages/preview-3d.html?v=fab-shirt-integration-1'
+        );
+        return;
+      }
+
+      const viewerScript = document.createElement('script');
+      viewerScript.type = 'module';
+      viewerScript.src = '../assets/js/garment-3d-viewer.js?v=fab-shirt-integration-1';
+      viewerScript.addEventListener('error', () => {
+        showFailure('The 3D viewer module failed to load. Check the local server and browser console.');
+      });
+      document.head.append(viewerScript);
+
+      window.setTimeout(() => {
+        const loading = document.querySelector('[data-garment-3d-loading]');
+        if (loading && !loading.hidden) {
+          showFailure('The 3D viewer did not finish initializing. Check browser module loading and WebGL support.');
+        }
+      }, 20000);
+    })();
+  </script>
+</head>
+<body>
+  <div data-screen="preview-3d"></div>
+</body>
+</html>

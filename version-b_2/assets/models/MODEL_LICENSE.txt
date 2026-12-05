@@ -1,0 +1,19 @@
+Local full-body fitting model: Soldier.glb
+
+Source:
+- Three.js examples, Soldier.glb
+- https://threejs.org/examples/models/gltf/Soldier.glb
+
+Model origin credited by the three.js example:
+- Soldier model source: Mixamo (https://www.mixamo.com/)
+
+The Soldier GLB is used as a local, full-body human fitting-manifestation
+demonstration. It is not a specialist-verified military uniform, and it is not
+presented as a PATNEX pattern-derived garment reconstruction.
+
+Licensing considerations:
+- Model redistribution may be subject to Adobe/Mixamo terms.
+- Verify current Mixamo licensing before commercial redistribution or production use.
+- A commercially redistributed package should use an explicitly licensed or
+  CC0/CC-BY full-body military model instead.
+- The Three.js library itself is MIT licensed.
